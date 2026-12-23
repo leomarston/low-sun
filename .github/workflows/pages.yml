@@ -1,0 +1,39 @@
+name: Deploy Low Sun
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: low-sun-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble static game
+        run: |
+          set -eu
+          cat low-sun-assets.zip.part-* > low-sun-assets.zip
+          sha256sum -c low-sun-assets.sha256
+          mkdir site
+          cp -- *.js index.html site/
+          unzip -q low-sun-assets.zip -d site
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
